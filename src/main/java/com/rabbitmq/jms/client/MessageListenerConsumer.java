@@ -29,7 +29,7 @@ import com.rabbitmq.jms.util.TimeTracker;
  * Class implementing a RabbitMQ {@link Consumer} to receive
  * messages and propagate them to the calling client.
  */
-class MessageListenerConsumer implements Consumer, Abortable {
+class MessageListenerConsumer implements Consumer, Abortable { // Check this out
     private final Logger logger = LoggerFactory.getLogger(MessageListenerConsumer.class);
 
     private final Object tagLock = new Object();

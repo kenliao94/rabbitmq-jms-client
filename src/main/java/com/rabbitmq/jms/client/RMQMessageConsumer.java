@@ -335,13 +335,14 @@ class RMQMessageConsumer implements MessageConsumer, QueueReceiver, TopicSubscri
         return this.numberOfReceives.get();
     }
 
-    private RMQMessage receive(TimeTracker tt)  throws JMSException {
+    private RMQMessage receive(TimeTracker tt)  throws JMSException { //mark
     /* Pseudocode:
      *  get (synchronous read)
      *  if something return it;
      *  if nothing, then poll (intervals up to time limit given)
      *  if still nothing return nothing.
      */
+        System.out.println("In RMQMessageConsumer receive");
         if (!this.session.syncAllowed()) {
             throw new IllegalStateException("A session may not receive() when a MessageListener is set. (See JMS 1.1 §4.4.6.)");
         }
@@ -567,10 +568,25 @@ class RMQMessageConsumer implements MessageConsumer, QueueReceiver, TopicSubscri
     GetResponse getFromRabbitQueue() {
         String qN = rmqQueueName();
         try {
-            return getSession().getChannel().basicGet(qN, false);
-        } catch (Exception e) { // includes unchecked exceptions, e.g. ShutdownSignalException
+            java.util.concurrent.BlockingQueue<GetResponse> queue = new java.util.concurrent.ArrayBlockingQueue<>(1);
+            String consumerTag = newConsumerTag();
+
+            getSession().getChannel().basicQos(100);
+            Consumer consumer = new com.rabbitmq.client.DefaultConsumer(getSession().getChannel()) {
+                @Override
+                public void handleDelivery(String consumerTag, com.rabbitmq.client.Envelope envelope,
+                                         com.rabbitmq.client.AMQP.BasicProperties properties, byte[] body) throws IOException {
+                    GetResponse response = new GetResponse(envelope, properties, body, 0);
+                    queue.offer(response);
+                    getChannel().basicCancel(consumerTag);
+                }
+            };
+            
+            getSession().getChannel().basicConsume(qN, false, consumerTag, consumer);
+            return queue.poll(100, TimeUnit.MILLISECONDS);
+        } catch (Exception e) {
             if (!(e instanceof ShutdownSignalException) && !(e.getCause() instanceof ShutdownSignalException)) {
-                logger.error("basicGet for queue '{}' threw unexpected exception", qN, e);
+                logger.error("basicConsume for queue '{}' threw unexpected exception", qN, e);
             }
         }
         return null;

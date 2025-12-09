@@ -20,7 +20,7 @@ import com.rabbitmq.jms.util.TimeTracker;
  * or the timeout expires.
  * </p>
  */
-class DelayedReceiver {
+class DelayedReceiver { //Mark
 
     private final Logger logger = LoggerFactory.getLogger(DelayedReceiver.class);
 

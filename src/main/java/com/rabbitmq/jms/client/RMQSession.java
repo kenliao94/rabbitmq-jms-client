@@ -244,6 +244,7 @@ public class RMQSession implements Session, QueueSession, TopicSession {
         if (sessionParams.willRequeueOnTimeout() && !sessionParams.willRequeueOnMessageListenerException()) {
             throw new IllegalArgumentException("requeueOnTimeout can be true only if requeueOnMessageListenerException is true as well");
         }
+        System.out.println("[KEN DEBUG] initiated RMQSession");
         this.connection = sessionParams.getConnection();
         this.transacted = sessionParams.isTransacted();
         this.subscriptions = sessionParams.getSubscriptions();
@@ -891,7 +892,7 @@ public class RMQSession implements Session, QueueSession, TopicSession {
      * {@inheritDoc}
      */
     @Override
-    public Queue createQueue(String queueName) throws JMSException {
+    public Queue createQueue(String queueName) throws JMSException { // mark
         illegalStateExceptionIfClosed();
         RMQDestination dest = new RMQDestination(queueName, true, false, null, this.namingStrategy);
         declareRMQQueue(dest, null, false, true);
@@ -935,6 +936,7 @@ public class RMQSession implements Session, QueueSession, TopicSession {
             }
             else {
                 logger.trace("declare RabbitMQ exchange for queue destinations '{}'", dest);
+                System.out.printf("[KEN DEBUG] declare RabbitMQ exchange for queue destinations '%s'\n", dest);
                 try {
                     this.channel.exchangeDeclare(exchangeName, exchangeType, durable,
                                                  false, // autoDelete
